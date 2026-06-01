@@ -16,11 +16,11 @@ class CacheRefreshWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        return try {
-            val limit = inputData.getInt("limit", 151)
-            repository.getPokemonList(limit = limit, forceRefresh = true)
+        val limit = inputData.getInt("limit", 151)
+        val result = repository.getPokemonList(limit = limit, forceRefresh = true)
+        return if (result.isSuccess) {
             Result.success()
-        } catch (e: Exception) {
+        } else {
             Result.retry()
         }
     }

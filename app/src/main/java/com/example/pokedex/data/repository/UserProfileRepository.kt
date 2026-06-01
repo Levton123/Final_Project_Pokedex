@@ -39,6 +39,9 @@ class UserProfileRepository @Inject constructor(
     }
 
     suspend fun deleteProfile(profile: UserProfileEntity) {
+        favouriteDao.clearAllForProfile(profile.id)
+        viewHistoryDao.clearAllForProfile(profile.id)
+        noteDao.clearAllForProfile(profile.id)
         userProfileDao.delete(profile)
         val currentActiveId = preferences.activeProfileId.first()
         if (currentActiveId == profile.id) {

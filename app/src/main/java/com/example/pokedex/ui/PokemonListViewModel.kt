@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +46,7 @@ class PokemonListViewModel @Inject constructor(
 
     private val _searchQuery = MutableStateFlow("")
     private val _refreshTrigger = MutableStateFlow(0)
+    private val _prefetchDone = MutableStateFlow(0)
 
     private val debouncedQuery = _searchQuery
         .debounce(300)
@@ -69,6 +71,7 @@ class PokemonListViewModel @Inject constructor(
                 )
             }
         }
+        .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
     private val favouritesFlow = favouriteRepository.favouriteIds
         .onStart { emit(emptyList()) }
@@ -84,8 +87,9 @@ class PokemonListViewModel @Inject constructor(
     val uiState: StateFlow<PokemonListUiState> = combine(
         rawPokemonListFlow,
         favouritesFlow,
-        appPreferences.sortOrder
-    ) { listState, favs, sortOrder ->
+        appPreferences.sortOrder,
+        _prefetchDone
+    ) { listState, favs, sortOrder, _ ->
         when (listState) {
             is PokemonListLoadState.Loading -> PokemonListUiState.Loading
             is PokemonListLoadState.Empty -> PokemonListUiState.Empty
@@ -118,10 +122,6 @@ class PokemonListViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Подгружает детали покемонов, которых ещё нет в кэше Room.
-     * Не трогает _refreshTrigger — sortList сам перечитает кэш при следующем вызове.
-     */
     private suspend fun prefetchMissingDetails(list: List<PokemonListItem>) {
         withContext(dispatcher) {
             val missing = list.filter { cachedPokemonDao.getDetail(it.id) == null }
@@ -130,6 +130,7 @@ class PokemonListViewModel @Inject constructor(
                 pokemonRepository.getPokemonDetail(pokemon.id)
             }
         }
+        _prefetchDone.value++
     }
 
     private suspend fun sortList(list: List<PokemonListItem>, sortOrder: SortOrder): List<PokemonListItem> {

@@ -2,6 +2,8 @@ package com.example.pokedex.data.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.work.WorkManager
 import com.example.pokedex.data.api.PokemonApiService
 import com.example.pokedex.data.db.CachedPokemonDao
@@ -39,6 +41,27 @@ abstract class AppModule {
     abstract fun bindFavouriteRepository(impl: FavouriteRepositoryImpl): FavouriteRepository
 
     companion object {
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `user_profiles` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`name` TEXT NOT NULL, " +
+                            "`avatarEmoji` TEXT NOT NULL DEFAULT '👤', " +
+                            "`createdAt` INTEGER NOT NULL DEFAULT 0)"
+                )
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_favourites_profileId_pokemonId` " +
+                            "ON `favourites` (`profileId`, `pokemonId`)"
+                )
+            }
+        }
 
         @Provides
         @Singleton
@@ -86,7 +109,7 @@ abstract class AppModule {
                 PokedexDatabase::class.java,
                 "pokedex.db"
             )
-                .fallbackToDestructiveMigration()
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                 .build()
 
         @Provides

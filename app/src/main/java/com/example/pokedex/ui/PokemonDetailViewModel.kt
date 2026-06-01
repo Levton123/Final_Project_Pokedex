@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -52,7 +53,7 @@ class PokemonDetailViewModel @Inject constructor(
                 onFailure = { emit(DetailLoadState.Failure(it.message ?: "Failed to load Pokémon")) }
             )
         }
-    }
+    }.shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
 
     private val isFavouriteFlow = favouriteRepository.favouriteIds
         .map { ids -> ids.contains(pokemonId) }

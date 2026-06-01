@@ -45,26 +45,25 @@ open class PokemonRepository @Inject constructor(
         offset: Int = 0,
         forceRefresh: Boolean = false
     ): Result<List<PokemonListItem>> {
-        if (!forceRefresh) {
+        val cached = cachedPokemonDao.getAllCached()
+
+        if (!forceRefresh && cached.isNotEmpty()) {
             val timestamp = cachedPokemonDao.getListCacheTimestamp()
-            val cached = cachedPokemonDao.getAllCached()
-            if (cached.isNotEmpty() && timestamp != null &&
-                !isCacheExpired(timestamp, AppPreferences.LIST_CACHE_TTL_MS)
-            ) {
+            if (timestamp != null && !isCacheExpired(timestamp, AppPreferences.LIST_CACHE_TTL_MS)) {
                 return Result.success(cached.map { it.toDomain() })
             }
-            if (cached.isNotEmpty()) {
-                refreshListFromNetwork(limit, offset)
-                return Result.success(cachedPokemonDao.getAllCached().map { it.toDomain() })
-            }
+            refreshListFromNetwork(limit, offset)
+            return Result.success(cachedPokemonDao.getAllCached().map { it.toDomain() })
         }
 
-        return refreshListFromNetwork(limit, offset)
-            ?: run {
-                val cached = cachedPokemonDao.getAllCached()
-                if (cached.isNotEmpty()) Result.success(cached.map { it.toDomain() })
-                else Result.failure(Exception("No internet connection and no cached data"))
-            }
+        val networkResult = refreshListFromNetwork(limit, offset)
+        if (networkResult != null) return networkResult
+
+        return if (cached.isNotEmpty()) {
+            Result.success(cached.map { it.toDomain() })
+        } else {
+            Result.failure(Exception("No internet connection and no cached data"))
+        }
     }
 
     private suspend fun refreshListFromNetwork(limit: Int, offset: Int): Result<List<PokemonListItem>>? {

@@ -4,10 +4,13 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CachedPokemonDao {
 
+    @Query("SELECT * FROM cached_pokemon ORDER BY pokemonId ASC")
+    fun observeAllCached(): Flow<List<CachedPokemonEntity>>
 
     @Query("SELECT * FROM cached_pokemon ORDER BY pokemonId ASC")
     suspend fun getAllCached(): List<CachedPokemonEntity>
@@ -20,7 +23,6 @@ interface CachedPokemonDao {
 
     @Query("DELETE FROM cached_pokemon")
     suspend fun clearList()
-
 
     @Query("SELECT * FROM cached_pokemon_detail WHERE pokemonId = :id")
     suspend fun getDetail(id: Int): CachedPokemonDetailEntity?

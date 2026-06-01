@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
         CachedPokemonDetailEntity::class,
         UserProfileEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class PokedexDatabase : RoomDatabase() {

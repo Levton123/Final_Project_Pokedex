@@ -1,9 +1,13 @@
 package com.example.pokedex.data.db
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "favourites")
+@Entity(
+    tableName = "favourites",
+    indices = [Index(value = ["profileId", "pokemonId"], unique = true)]
+)
 data class FavouriteEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
